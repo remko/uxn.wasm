@@ -117,7 +117,7 @@ const instructions = [
     `
 (local.set $t (#Ts))
 (#set 1 -1)
-(local.set $pc (i32.add (local.get $pc) (local.get $t)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -126,7 +126,7 @@ const instructions = [
 (local.set $t (#Ts))
 (local.set $n (#N))
 (#set 2 -2)
-(local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+(local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
 `,
   ],
   [
@@ -136,7 +136,7 @@ const instructions = [
 (#set 1 -1)
 (#~set 0 2)
 (#~T2! (local.get $pc))
-(local.set $pc (i32.add (local.get $pc) (local.get $t)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -170,7 +170,7 @@ const instructions = [
     `
 (local.set $t (#Ts))
 (#set 1 0)
-(#T! (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+(#T! (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
 `,
   ],
   [
@@ -179,7 +179,7 @@ const instructions = [
 (local.set $t (#Ts))
 (local.set $n (#N))
 (#set 2 -2)
-(i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+(i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)) (local.get $n))
 `,
   ],
   [
@@ -294,7 +294,7 @@ const instructions = [
     `
 (local.set $t (#T))
 (#set 0 -1)
-(if (local.get $t) (then (local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (#peek16 (local.get $pc))) (i32.const 0xffff))))) (else (local.set $pc (i32.add (local.get $pc) (i32.const 2)))))
+(if (local.get $t) (then (local.set $pc (i32.and (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))) (i32.const 0xffff)))) (else (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))))
 `,
   ],
   [
@@ -402,7 +402,7 @@ const instructions = [
     `
 (local.set $t (#T2))
 (#set 2 -2)
-(local.set $pc (local.get $t))
+(local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
 `,
   ],
   [
@@ -411,7 +411,7 @@ const instructions = [
 (local.set $t (#T2))
 (local.set $n (#L))
 (#set 3 -3)
-(local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+(local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -421,7 +421,7 @@ const instructions = [
 (#set 2 -2)
 (#~set 0 2)
 (#~T2! (local.get $pc))
-(local.set $pc (local.get $t))
+(local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
 `,
   ],
   [
@@ -456,7 +456,7 @@ const instructions = [
     `
 (local.set $t (#Ts))
 (#set 1 1)
-(#T2<meme! (i32.add (local.get $pc) (local.get $t)))
+(#T2<meme! (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -586,7 +586,7 @@ const instructions = [
   [
     "JMI",
     `
-(local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (#peek16 (local.get $pc))) (i32.const 0xffff))))
+(local.set $pc (i32.and (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (#peek16 (local.get $pc))) (i32.const 0xffff))) (i32.const 0xffff)))
 `,
   ],
   ["INCr", null],
@@ -664,7 +664,7 @@ const instructions = [
     `
 (#set 0 1)
 (#T! (i32.load8_u (local.get $pc)))
-(local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
 `,
   ],
   ["INCk", null],
@@ -703,7 +703,7 @@ const instructions = [
     `
 (#set 0 2)
 (#T2<mem! (local.get $pc))
-(local.set $pc (i32.add (local.get $pc) (i32.const 2)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))
 `,
   ],
   ["INC2k", null],
@@ -830,7 +830,7 @@ function generate() {
     (block $endLoop
       (loop $loop
         (local.set $val (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
 
         ;; Uxntal Opcodes (https://wiki.xxiivv.com/site/uxntal_opcodes.html)
         ;;
@@ -1088,8 +1088,7 @@ function getDocumentation() {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
   const titleRE = /^<h3 id='([^']+)'>([^<]+)<\/h3>/;
-  const sigRE =
-    /<code class='op'>([^<]+) <code class="sig">([^<]+)<\/code><\/code>/;
+  const sigRE = /^<kbd>([^<]+)<\/kbd>/;
   const htmlTagRE = /<[^>]+>/g;
 
   const opcodes = [];
@@ -1106,6 +1105,7 @@ function getDocumentation() {
       }
       cur = {
         id: m[1],
+        opcode: m[1].toUpperCase(),
         title: m[2],
         description: "",
       };
@@ -1117,8 +1117,7 @@ function getDocumentation() {
     } else if (inExample) {
       cur.examples = (cur.examples ?? "") + line + "\n";
     } else if ((m = line.match(sigRE))) {
-      cur.opcode = m[1].trim();
-      cur.sig = m[2].trim();
+      cur.sig = m[1].trim();
     } else if (line.startsWith("<style>")) {
       break;
     } else if (cur != null) {
@@ -1166,25 +1165,24 @@ function linebreak(s) {
   return result.join("\n");
 }
 
-const sigRE = /(.*)--(.*)( |.*)?/;
+const sigRE = /(.*  )?([0-9a-f]{2})(  .*)?/;
 
 function sig(s, keep) {
   const m = s.match(sigRE);
   if (!m) {
     throw Error("invalid signature " + s);
   }
-  const prewst = m[1].trim();
-  let postwst = m[2].trim();
-  let postrst = m[3] == null ? null : m[3].slice(1).trim();
-  let result = prewst + " -- ";
+  const pre = m[1] == null ? null : m[1].trim();
+  let post = m[3] == null ? null : m[3].trim();
+  let result = " -- ";
+  if (pre) {
+    result = pre + " " + result;
+  }
   if (keep) {
-    result += prewst + " ";
+    result += " " + pre;
   }
-  if (postwst) {
-    result += postwst;
-  }
-  if (postrst) {
-    result += " | " + postrst;
+  if (post) {
+    result += " " + post;
   }
   return result;
 }
