@@ -1088,8 +1088,7 @@ function getDocumentation() {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
   const titleRE = /^<h3 id='([^']+)'>([^<]+)<\/h3>/;
-  const sigRE =
-    /<code class='op'>([^<]+) <code class="sig">([^<]+)<\/code><\/code>/;
+  const sigRE = /^<kbd>([^<]+)<\/kbd>/;
   const htmlTagRE = /<[^>]+>/g;
 
   const opcodes = [];
@@ -1106,6 +1105,7 @@ function getDocumentation() {
       }
       cur = {
         id: m[1],
+        opcode: m[1].toUpperCase(),
         title: m[2],
         description: "",
       };
@@ -1117,8 +1117,7 @@ function getDocumentation() {
     } else if (inExample) {
       cur.examples = (cur.examples ?? "") + line + "\n";
     } else if ((m = line.match(sigRE))) {
-      cur.opcode = m[1].trim();
-      cur.sig = m[2].trim();
+      cur.sig = m[1].trim();
     } else if (line.startsWith("<style>")) {
       break;
     } else if (cur != null) {
@@ -1166,25 +1165,24 @@ function linebreak(s) {
   return result.join("\n");
 }
 
-const sigRE = /(.*)--(.*)( |.*)?/;
+const sigRE = /(.*  )?([0-9a-f]{2})(  .*)?/;
 
 function sig(s, keep) {
   const m = s.match(sigRE);
   if (!m) {
     throw Error("invalid signature " + s);
   }
-  const prewst = m[1].trim();
-  let postwst = m[2].trim();
-  let postrst = m[3] == null ? null : m[3].slice(1).trim();
-  let result = prewst + " -- ";
+  const pre = m[1] == null ? null : m[1].trim();
+  let post = m[3] == null ? null : m[3].trim();
+  let result = " -- ";
+  if (pre) {
+    result = pre + " " + result;
+  }
   if (keep) {
-    result += prewst + " ";
+    result += " " + pre;
   }
-  if (postwst) {
-    result += postwst;
-  }
-  if (postrst) {
-    result += " | " + postrst;
+  if (post) {
+    result += " " + post;
   }
   return result;
 }

@@ -20,7 +20,7 @@
     (block $endLoop
       (loop $loop
         (local.set $val (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
 
         ;; Uxntal Opcodes (https://wiki.xxiivv.com/site/uxntal_opcodes.html)
         ;;
@@ -66,16 +66,16 @@
           (local.get $val))
 
         );;
-        ;;; BRK ( -- ) [0x00]
+        ;;; BRK ( --  P:0) [0x00]
         ;;;
         ;;; Break
         ;;;
-        ;;; Ends the evalutation of the current vector. This opcode has no modes.
+        ;;; Ends the evaluation of the current vector. This opcode has no modes.
         ;;;
         (br $endLoop)
 
         );;
-        ;;; INC (a -- a+1) [0x01]
+        ;;; INC (a  --  a+1) [0x01]
         ;;;
         ;;; Increment
         ;;;
@@ -89,11 +89,11 @@
         (br $loop)
 
         );;
-        ;;; POP (a -- ) [0x02]
+        ;;; POP (a  -- ) [0x02]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         ;;; Example:
         ;;;   #1234 POP    ( 12 )
@@ -102,11 +102,11 @@
         (br $loop)
 
         );;
-        ;;; NIP (a b -- b) [0x03]
+        ;;; NIP (a b  --  b) [0x03]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         ;;; Example:
@@ -118,7 +118,7 @@
         (br $loop)
 
         );;
-        ;;; SWP (a b -- b a) [0x04]
+        ;;; SWP (a b  --  b a) [0x04]
         ;;;
         ;;; Swap
         ;;;
@@ -134,7 +134,7 @@
         (br $loop)
 
         );;
-        ;;; ROT (a b c -- b c a) [0x05]
+        ;;; ROT (a b c  --  b c a) [0x05]
         ;;;
         ;;; Rotate
         ;;;
@@ -153,7 +153,7 @@
         (br $loop)
 
         );;
-        ;;; DUP (a -- a a) [0x06]
+        ;;; DUP (a  --  a a) [0x06]
         ;;;
         ;;; Duplicate
         ;;;
@@ -169,7 +169,7 @@
         (br $loop)
 
         );;
-        ;;; OVR (a b -- a b a) [0x07]
+        ;;; OVR (a b  --  a b a) [0x07]
         ;;;
         ;;; Over
         ;;;
@@ -187,7 +187,7 @@
         (br $loop)
 
         );;
-        ;;; EQU (a b -- bool8) [0x08]
+        ;;; EQU (a b  --  a=b') [0x08]
         ;;;
         ;;; Equal
         ;;;
@@ -204,7 +204,7 @@
         (br $loop)
 
         );;
-        ;;; NEQ (a b -- bool8) [0x09]
+        ;;; NEQ (a b  --  a≠b') [0x09]
         ;;;
         ;;; Not Equal
         ;;;
@@ -221,7 +221,7 @@
         (br $loop)
 
         );;
-        ;;; GTH (a b -- bool8) [0x0a]
+        ;;; GTH (a b  --  a&gt;b') [0x0a]
         ;;;
         ;;; Greater Than
         ;;;
@@ -238,7 +238,7 @@
         (br $loop)
 
         );;
-        ;;; LTH (a b -- bool8) [0x0b]
+        ;;; LTH (a b  --  a&lt;b') [0x0b]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -255,7 +255,7 @@
         (br $loop)
 
         );;
-        ;;; JMP (addr -- ) [0x0c]
+        ;;; JMP (a  --  P+:a) [0x0c]
         ;;;
         ;;; Jump
         ;;;
@@ -267,15 +267,15 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCN (cond8 addr -- ) [0x0d]
+        ;;; JCN (a' b  --  a?P+:b) [0x0d]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
@@ -286,11 +286,11 @@
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSR (addr -- | ret16) [0x0e]
+        ;;; JSR (a  --  P+:a .P") [0x0e]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -299,7 +299,7 @@
         ;;; in short mode.
         ;;;
         ;;; Examples:
-        ;;;   ,&routine JSR                     ( | PC* )
+        ;;;   ,&routine JSR                     ( . PC* )
         ;;;   ,&get JSR #01 BRK &get #02 JMP2r  ( 02 01 )
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
@@ -307,11 +307,11 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STH (a -- | a) [0x0f]
+        ;;; STH (a  --  .a) [0x0f]
         ;;;
         ;;; Stash
         ;;;
@@ -320,7 +320,7 @@
         ;;; from the return stack to the working stack.
         ;;;
         ;;; Example:
-        ;;;   #12 STH       ( | 12 )
+        ;;;   #12 STH       ( . 12 )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)))
@@ -329,11 +329,11 @@
         (br $loop)
 
         );;
-        ;;; LDZ (addr8 -- value) [0x10]
+        ;;; LDZ (a'  --  M[a]) [0x10]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         ;;; Example:
@@ -344,7 +344,7 @@
         (br $loop)
 
         );;
-        ;;; STZ (val addr8 -- ) [0x11]
+        ;;; STZ (a b'  --  M[b]:a) [0x11]
         ;;;
         ;;; Store Zero-Page
         ;;;
@@ -357,19 +357,19 @@
         (br $loop)
 
         );;
-        ;;; LDR (addr8 -- value) [0x12]
+        ;;; LDR (a'  --  M[P+a]) [0x12]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
-        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STR (val addr8 -- ) [0x13]
+        ;;; STR (a b'  --  M[P+b]:a) [0x13]
         ;;;
         ;;; Store Relative
         ;;;
@@ -379,15 +379,15 @@
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff)))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)) (local.get $n))
         (br $loop)
 
         );;
-        ;;; LDA (addr16 -- value) [0x14]
+        ;;; LDA (a"  --  M[a]) [0x14]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         ;;; Example:
         ;;;   ;cell LDA BRK @cell abcd ( ab )
@@ -398,7 +398,7 @@
         (br $loop)
 
         );;
-        ;;; STA (val addr16 -- ) [0x15]
+        ;;; STA (a b"  --  M[b]:a) [0x15]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -414,24 +414,24 @@
         (br $loop)
 
         );;
-        ;;; DEI (device8 -- value) [0x16]
+        ;;; DEI (a'  --  D[a]) [0x16]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (i32.store8 offset=0x100000 (local.get $wstp) (call $dei (local.get $t)))
         (br $loop)
 
         );;
-        ;;; DEO (val device8 -- ) [0x17]
+        ;;; DEO (a b'  --  D[b]:a) [0x17]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -441,7 +441,7 @@
         (br $loop)
 
         );;
-        ;;; ADD (a b -- a+b) [0x18]
+        ;;; ADD (a b  --  a+b) [0x18]
         ;;;
         ;;; Add
         ;;;
@@ -457,12 +457,15 @@
         (br $loop)
 
         );;
-        ;;; SUB (a b -- a-b) [0x19]
+        ;;; SUB (a b  --  a-b) [0x19]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
+        ;;;
+        ;;; Example:
+        ;;;   #08 #03 SUB       ( 05 )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -471,12 +474,15 @@
         (br $loop)
 
         );;
-        ;;; MUL (a b -- a*b) [0x1a]
+        ;;; MUL (a b  --  a×b) [0x1a]
         ;;;
         ;;; Multiply
         ;;;
         ;;; Pushes the product of the first and second values at the top of the
         ;;; stack.
+        ;;;
+        ;;; Example:
+        ;;;   #06 #02 MUL       ( 0c )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -485,11 +491,11 @@
         (br $loop)
 
         );;
-        ;;; DIV (a b -- a/b) [0x1b]
+        ;;; DIV (a b  --  a÷b|0) [0x1b]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -503,12 +509,14 @@
         (br $loop)
 
         );;
-        ;;; AND (a b -- a&b) [0x1c]
+        ;;; AND (a b  --  a&b) [0x1c]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
+        ;;;
+        ;;; Example:
+        ;;;   #fc #3f AND       ( 3c )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -517,11 +525,14 @@
         (br $loop)
 
         );;
-        ;;; ORA (a b -- a|b) [0x1d]
+        ;;; ORA (a b  --  a|b) [0x1d]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
+        ;;;
+        ;;; Example:
+        ;;;   #fc #3f ORA       ( ff )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -530,12 +541,14 @@
         (br $loop)
 
         );;
-        ;;; EOR (a b -- a^b) [0x1e]
+        ;;; EOR (a b  --  a^b) [0x1e]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
+        ;;;
+        ;;; Example:
+        ;;;   #fc #3f EOR       ( c3 )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -544,14 +557,14 @@
         (br $loop)
 
         );;
-        ;;; SFT (a shift8 -- c) [0x1f]
+        ;;; SFT (a hl'  --  a&gt;&gt;l&lt;&lt;h) [0x1f]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         ;;; Examples:
@@ -565,21 +578,22 @@
         (br $loop)
 
         );;
-        ;;; JCI (cond8 -- ) [0x20]
+        ;;; JCI (a'  --  a?P:P+M[P]" P:P+2) [0x20]
         ;;;
-        ;;; Jump Conditional Instant
+        ;;; Jump Conditional Immediate
         ;;;
         ;;; Pops a byte from the working stack and if it is not zero, moves the
         ;;; PC to a relative address at a distance equal to the next short in
-        ;;; memory, otherwise moves PC+2. This opcode has no modes.
+        ;;; memory, otherwise moves PC+2. This opcode has no modes, it is written
+        ;;; using the ?label format.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)))
-        (if (local.get $t) (then (local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))))) (else (local.set $pc (i32.add (local.get $pc) (i32.const 2)))))
+        (if (local.get $t) (then (local.set $pc (i32.and (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))) (i32.const 0xffff)))) (else (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))))
         (br $loop)
 
         );;
-        ;;; INC2 (a -- a+1) [0x21]
+        ;;; INC2 (a  --  a+1) [0x21]
         ;;;
         ;;; Increment
         ;;;
@@ -594,11 +608,11 @@
         (br $loop)
 
         );;
-        ;;; POP2 (a -- ) [0x22]
+        ;;; POP2 (a  -- ) [0x22]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         ;;; Example:
         ;;;   #1234 POP2   ( )
@@ -607,11 +621,11 @@
         (br $loop)
 
         );;
-        ;;; NIP2 (a b -- b) [0x23]
+        ;;; NIP2 (a b  --  b) [0x23]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         ;;; Example:
@@ -624,7 +638,7 @@
         (br $loop)
 
         );;
-        ;;; SWP2 (a b -- b a) [0x24]
+        ;;; SWP2 (a b  --  b a) [0x24]
         ;;;
         ;;; Swap
         ;;;
@@ -642,7 +656,7 @@
         (br $loop)
 
         );;
-        ;;; ROT2 (a b c -- b c a) [0x25]
+        ;;; ROT2 (a b c  --  b c a) [0x25]
         ;;;
         ;;; Rotate
         ;;;
@@ -664,7 +678,7 @@
         (br $loop)
 
         );;
-        ;;; DUP2 (a -- a a) [0x26]
+        ;;; DUP2 (a  --  a a) [0x26]
         ;;;
         ;;; Duplicate
         ;;;
@@ -682,7 +696,7 @@
         (br $loop)
 
         );;
-        ;;; OVR2 (a b -- a b a) [0x27]
+        ;;; OVR2 (a b  --  a b a) [0x27]
         ;;;
         ;;; Over
         ;;;
@@ -703,7 +717,7 @@
         (br $loop)
 
         );;
-        ;;; EQU2 (a b -- bool8) [0x28]
+        ;;; EQU2 (a b  --  a=b') [0x28]
         ;;;
         ;;; Equal
         ;;;
@@ -720,7 +734,7 @@
         (br $loop)
 
         );;
-        ;;; NEQ2 (a b -- bool8) [0x29]
+        ;;; NEQ2 (a b  --  a≠b') [0x29]
         ;;;
         ;;; Not Equal
         ;;;
@@ -737,7 +751,7 @@
         (br $loop)
 
         );;
-        ;;; GTH2 (a b -- bool8) [0x2a]
+        ;;; GTH2 (a b  --  a&gt;b') [0x2a]
         ;;;
         ;;; Greater Than
         ;;;
@@ -754,7 +768,7 @@
         (br $loop)
 
         );;
-        ;;; LTH2 (a b -- bool8) [0x2b]
+        ;;; LTH2 (a b  --  a&lt;b') [0x2b]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -771,7 +785,7 @@
         (br $loop)
 
         );;
-        ;;; JMP2 (addr -- ) [0x2c]
+        ;;; JMP2 (a  --  P+:a) [0x2c]
         ;;;
         ;;; Jump
         ;;;
@@ -780,26 +794,26 @@
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCN2 (cond8 addr -- ) [0x2d]
+        ;;; JCN2 (a' b  --  a?P+:b) [0x2d]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff)))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSR2 (addr -- | ret16) [0x2e]
+        ;;; JSR2 (a  --  P+:a .P") [0x2e]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -812,11 +826,11 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STH2 (a -- | a) [0x2f]
+        ;;; STH2 (a  --  .a) [0x2f]
         ;;;
         ;;; Stash
         ;;;
@@ -832,11 +846,11 @@
         (br $loop)
 
         );;
-        ;;; LDZ2 (addr8 -- value) [0x30]
+        ;;; LDZ2 (a'  --  M[a]) [0x30]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
@@ -846,14 +860,14 @@
         (br $loop)
 
         );;
-        ;;; STZ2 (val addr8 -- ) [0x31]
+        ;;; STZ2 (a b'  --  M[b]:a) [0x31]
         ;;;
         ;;; Store Zero-Page
         ;;;
         ;;; Writes a value to an address within the first 256 bytes of memory.
         ;;;
         ;;; Example:
-        ;;;   |00 @cell $2 |0100 #abcd .cell STZ2  { ab cd }
+        ;;;   |00 @cell $2 |0100 #abcd .cell STZ2
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -864,24 +878,24 @@
         (br $loop)
 
         );;
-        ;;; LDR2 (addr8 -- value) [0x32]
+        ;;; LDR2 (a'  --  M[P+a]) [0x32]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         ;;; Example:
         ;;;   ,cell LDR2 BRK @cell abcd  ( ab cd )
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
-        (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.add (local.get $pc) (local.get $t)))))
+        (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $mval) (i32.const 1)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STR2 (val addr8 -- ) [0x33]
+        ;;; STR2 (a b'  --  M[P+b]:a) [0x33]
         ;;;
         ;;; Store Relative
         ;;;
@@ -900,11 +914,11 @@
         (br $loop)
 
         );;
-        ;;; LDA2 (addr16 -- value) [0x34]
+        ;;; LDA2 (a"  --  M[a]) [0x34]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.get $t)))
@@ -912,7 +926,7 @@
         (br $loop)
 
         );;
-        ;;; STA2 (val addr16 -- ) [0x35]
+        ;;; STA2 (a b"  --  M[b]:a) [0x35]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -927,12 +941,12 @@
         (br $loop)
 
         );;
-        ;;; DEI2 (device8 -- value) [0x36]
+        ;;; DEI2 (a'  --  D[a]) [0x36]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
@@ -941,12 +955,12 @@
         (br $loop)
 
         );;
-        ;;; DEO2 (val device8 -- ) [0x37]
+        ;;; DEO2 (a b'  --  D[b]:a) [0x37]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -959,7 +973,7 @@
         (br $loop)
 
         );;
-        ;;; ADD2 (a b -- a+b) [0x38]
+        ;;; ADD2 (a b  --  a+b) [0x38]
         ;;;
         ;;; Add
         ;;;
@@ -976,12 +990,15 @@
         (br $loop)
 
         );;
-        ;;; SUB2 (a b -- a-b) [0x39]
+        ;;; SUB2 (a b  --  a-b) [0x39]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
+        ;;;
+        ;;; Example:
+        ;;;   #2000 #1000 SUB2  ( 10 00 )
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -991,12 +1008,15 @@
         (br $loop)
 
         );;
-        ;;; MUL2 (a b -- a*b) [0x3a]
+        ;;; MUL2 (a b  --  a×b) [0x3a]
         ;;;
         ;;; Multiply
         ;;;
         ;;; Pushes the product of the first and second values at the top of the
         ;;; stack.
+        ;;;
+        ;;; Example:
+        ;;;   #0800 #0002 MUL2  ( 10 00 )
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1006,11 +1026,11 @@
         (br $loop)
 
         );;
-        ;;; DIV2 (a b -- a/b) [0x3b]
+        ;;; DIV2 (a b  --  a÷b|0) [0x3b]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -1025,12 +1045,11 @@
         (br $loop)
 
         );;
-        ;;; AND2 (a b -- a&b) [0x3c]
+        ;;; AND2 (a b  --  a&b) [0x3c]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1040,11 +1059,11 @@
         (br $loop)
 
         );;
-        ;;; ORA2 (a b -- a|b) [0x3d]
+        ;;; ORA2 (a b  --  a|b) [0x3d]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1054,12 +1073,11 @@
         (br $loop)
 
         );;
-        ;;; EOR2 (a b -- a^b) [0x3e]
+        ;;; EOR2 (a b  --  a^b) [0x3e]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1069,14 +1087,14 @@
         (br $loop)
 
         );;
-        ;;; SFT2 (a shift8 -- c) [0x3f]
+        ;;; SFT2 (a hl'  --  a&gt;&gt;l&lt;&lt;h) [0x3f]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
@@ -1087,18 +1105,19 @@
         (br $loop)
 
         );;
-        ;;; JMI ( -- ) [0x40]
+        ;;; JMI ( --  P:P+M[P]" P:P+2) [0x40]
         ;;;
-        ;;; Jump Instant
+        ;;; Jump Immediate
         ;;;
         ;;; Moves the PC to a relative address at a distance equal to the next
-        ;;; short in memory. This opcode has no modes.
+        ;;; short in memory. This opcode has no modes, it is written using the
+        ;;; !label format.
         ;;;
-        (local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))))
+        (local.set $pc (i32.and (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; INCr (a -- a+1) [0x41]
+        ;;; INCr (a  --  a+1) [0x41]
         ;;;
         ;;; Increment
         ;;;
@@ -1109,21 +1128,21 @@
         (br $loop)
 
         );;
-        ;;; POPr (a -- ) [0x42]
+        ;;; POPr (a  -- ) [0x42]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)))
         (br $loop)
 
         );;
-        ;;; NIPr (a b -- b) [0x43]
+        ;;; NIPr (a b  --  b) [0x43]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -1132,7 +1151,7 @@
         (br $loop)
 
         );;
-        ;;; SWPr (a b -- b a) [0x44]
+        ;;; SWPr (a b  --  b a) [0x44]
         ;;;
         ;;; Swap
         ;;;
@@ -1145,7 +1164,7 @@
         (br $loop)
 
         );;
-        ;;; ROTr (a b c -- b c a) [0x45]
+        ;;; ROTr (a b c  --  b c a) [0x45]
         ;;;
         ;;; Rotate
         ;;;
@@ -1161,7 +1180,7 @@
         (br $loop)
 
         );;
-        ;;; DUPr (a -- a a) [0x46]
+        ;;; DUPr (a  --  a a) [0x46]
         ;;;
         ;;; Duplicate
         ;;;
@@ -1174,7 +1193,7 @@
         (br $loop)
 
         );;
-        ;;; OVRr (a b -- a b a) [0x47]
+        ;;; OVRr (a b  --  a b a) [0x47]
         ;;;
         ;;; Over
         ;;;
@@ -1189,7 +1208,7 @@
         (br $loop)
 
         );;
-        ;;; EQUr (a b -- bool8) [0x48]
+        ;;; EQUr (a b  --  a=b') [0x48]
         ;;;
         ;;; Equal
         ;;;
@@ -1203,7 +1222,7 @@
         (br $loop)
 
         );;
-        ;;; NEQr (a b -- bool8) [0x49]
+        ;;; NEQr (a b  --  a≠b') [0x49]
         ;;;
         ;;; Not Equal
         ;;;
@@ -1217,7 +1236,7 @@
         (br $loop)
 
         );;
-        ;;; GTHr (a b -- bool8) [0x4a]
+        ;;; GTHr (a b  --  a&gt;b') [0x4a]
         ;;;
         ;;; Greater Than
         ;;;
@@ -1231,7 +1250,7 @@
         (br $loop)
 
         );;
-        ;;; LTHr (a b -- bool8) [0x4b]
+        ;;; LTHr (a b  --  a&lt;b') [0x4b]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -1245,7 +1264,7 @@
         (br $loop)
 
         );;
-        ;;; JMPr (addr -- ) [0x4c]
+        ;;; JMPr (a  --  P+:a) [0x4c]
         ;;;
         ;;; Jump
         ;;;
@@ -1254,26 +1273,26 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCNr (cond8 addr -- ) [0x4d]
+        ;;; JCNr (a' b  --  a?P+:b) [0x4d]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSRr (addr -- | ret16) [0x4e]
+        ;;; JSRr (a  --  P+:a .P") [0x4e]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -1286,11 +1305,11 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STHr (a -- | a) [0x4f]
+        ;;; STHr (a  --  .a) [0x4f]
         ;;;
         ;;; Stash
         ;;;
@@ -1308,11 +1327,11 @@
         (br $loop)
 
         );;
-        ;;; LDZr (addr8 -- value) [0x50]
+        ;;; LDZr (a'  --  M[a]) [0x50]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -1320,7 +1339,7 @@
         (br $loop)
 
         );;
-        ;;; STZr (val addr8 -- ) [0x51]
+        ;;; STZr (a b'  --  M[b]:a) [0x51]
         ;;;
         ;;; Store Zero-Page
         ;;;
@@ -1333,19 +1352,19 @@
         (br $loop)
 
         );;
-        ;;; LDRr (addr8 -- value) [0x52]
+        ;;; LDRr (a'  --  M[P+a]) [0x52]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
-        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STRr (val addr8 -- ) [0x53]
+        ;;; STRr (a b'  --  M[P+b]:a) [0x53]
         ;;;
         ;;; Store Relative
         ;;;
@@ -1355,15 +1374,15 @@
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff)))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)) (local.get $n))
         (br $loop)
 
         );;
-        ;;; LDAr (addr16 -- value) [0x54]
+        ;;; LDAr (a"  --  M[a]) [0x54]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)))
@@ -1371,7 +1390,7 @@
         (br $loop)
 
         );;
-        ;;; STAr (val addr16 -- ) [0x55]
+        ;;; STAr (a b"  --  M[b]:a) [0x55]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -1384,24 +1403,24 @@
         (br $loop)
 
         );;
-        ;;; DEIr (device8 -- value) [0x56]
+        ;;; DEIr (a'  --  D[a]) [0x56]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (i32.store8 offset=0x100100 (local.get $rstp) (call $dei (local.get $t)))
         (br $loop)
 
         );;
-        ;;; DEOr (val device8 -- ) [0x57]
+        ;;; DEOr (a b'  --  D[b]:a) [0x57]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -1411,7 +1430,7 @@
         (br $loop)
 
         );;
-        ;;; ADDr (a b -- a+b) [0x58]
+        ;;; ADDr (a b  --  a+b) [0x58]
         ;;;
         ;;; Add
         ;;;
@@ -1424,12 +1443,12 @@
         (br $loop)
 
         );;
-        ;;; SUBr (a b -- a-b) [0x59]
+        ;;; SUBr (a b  --  a-b) [0x59]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -1438,7 +1457,7 @@
         (br $loop)
 
         );;
-        ;;; MULr (a b -- a*b) [0x5a]
+        ;;; MULr (a b  --  a×b) [0x5a]
         ;;;
         ;;; Multiply
         ;;;
@@ -1452,11 +1471,11 @@
         (br $loop)
 
         );;
-        ;;; DIVr (a b -- a/b) [0x5b]
+        ;;; DIVr (a b  --  a÷b|0) [0x5b]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -1467,12 +1486,11 @@
         (br $loop)
 
         );;
-        ;;; ANDr (a b -- a&b) [0x5c]
+        ;;; ANDr (a b  --  a&b) [0x5c]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -1481,11 +1499,11 @@
         (br $loop)
 
         );;
-        ;;; ORAr (a b -- a|b) [0x5d]
+        ;;; ORAr (a b  --  a|b) [0x5d]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -1494,12 +1512,11 @@
         (br $loop)
 
         );;
-        ;;; EORr (a b -- a^b) [0x5e]
+        ;;; EORr (a b  --  a^b) [0x5e]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -1508,14 +1525,14 @@
         (br $loop)
 
         );;
-        ;;; SFTr (a shift8 -- c) [0x5f]
+        ;;; SFTr (a hl'  --  a&gt;&gt;l&lt;&lt;h) [0x5f]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -1525,13 +1542,13 @@
         (br $loop)
 
         );;
-        ;;; JSI ( -- ) [0x60]
+        ;;; JSI ( --  P:P+M[P]" P:P+2 .P") [0x60]
         ;;;
-        ;;; Jump Stash Return Instant
+        ;;; Jump Stash Return Immediate
         ;;;
         ;;; Pushes PC+2 to the return-stack and moves the PC to a relative address
-        ;;; at a distance equal to the next short in memory. This opcode has no
-        ;;; modes.
+        ;;; at a distance equal to the next short in memory. A plain label name
+        ;;; resolves to a JSI operation. This opcode has no modes.
         ;;;
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.tee $n (i32.add (local.get $pc) (i32.const 2)))) (i32.const 0xff)))
@@ -1540,7 +1557,7 @@
         (br $loop)
 
         );;
-        ;;; INC2r (a -- a+1) [0x61]
+        ;;; INC2r (a  --  a+1) [0x61]
         ;;;
         ;;; Increment
         ;;;
@@ -1552,21 +1569,21 @@
         (br $loop)
 
         );;
-        ;;; POP2r (a -- ) [0x62]
+        ;;; POP2r (a  -- ) [0x62]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff)))
         (br $loop)
 
         );;
-        ;;; NIP2r (a b -- b) [0x63]
+        ;;; NIP2r (a b  --  b) [0x63]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
@@ -1576,7 +1593,7 @@
         (br $loop)
 
         );;
-        ;;; SWP2r (a b -- b a) [0x64]
+        ;;; SWP2r (a b  --  b a) [0x64]
         ;;;
         ;;; Swap
         ;;;
@@ -1591,7 +1608,7 @@
         (br $loop)
 
         );;
-        ;;; ROT2r (a b c -- b c a) [0x65]
+        ;;; ROT2r (a b c  --  b c a) [0x65]
         ;;;
         ;;; Rotate
         ;;;
@@ -1610,7 +1627,7 @@
         (br $loop)
 
         );;
-        ;;; DUP2r (a -- a a) [0x66]
+        ;;; DUP2r (a  --  a a) [0x66]
         ;;;
         ;;; Duplicate
         ;;;
@@ -1625,7 +1642,7 @@
         (br $loop)
 
         );;
-        ;;; OVR2r (a b -- a b a) [0x67]
+        ;;; OVR2r (a b  --  a b a) [0x67]
         ;;;
         ;;; Over
         ;;;
@@ -1643,7 +1660,7 @@
         (br $loop)
 
         );;
-        ;;; EQU2r (a b -- bool8) [0x68]
+        ;;; EQU2r (a b  --  a=b') [0x68]
         ;;;
         ;;; Equal
         ;;;
@@ -1657,7 +1674,7 @@
         (br $loop)
 
         );;
-        ;;; NEQ2r (a b -- bool8) [0x69]
+        ;;; NEQ2r (a b  --  a≠b') [0x69]
         ;;;
         ;;; Not Equal
         ;;;
@@ -1671,7 +1688,7 @@
         (br $loop)
 
         );;
-        ;;; GTH2r (a b -- bool8) [0x6a]
+        ;;; GTH2r (a b  --  a&gt;b') [0x6a]
         ;;;
         ;;; Greater Than
         ;;;
@@ -1685,7 +1702,7 @@
         (br $loop)
 
         );;
-        ;;; LTH2r (a b -- bool8) [0x6b]
+        ;;; LTH2r (a b  --  a&lt;b') [0x6b]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -1699,7 +1716,7 @@
         (br $loop)
 
         );;
-        ;;; JMP2r (addr -- ) [0x6c]
+        ;;; JMP2r (a  --  P+:a) [0x6c]
         ;;;
         ;;; Jump
         ;;;
@@ -1708,26 +1725,26 @@
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCN2r (cond8 addr -- ) [0x6d]
+        ;;; JCN2r (a' b  --  a?P+:b) [0x6d]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff)))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSR2r (addr -- | ret16) [0x6e]
+        ;;; JSR2r (a  --  P+:a .P") [0x6e]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -1740,11 +1757,11 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STH2r (a -- | a) [0x6f]
+        ;;; STH2r (a  --  .a) [0x6f]
         ;;;
         ;;; Stash
         ;;;
@@ -1760,11 +1777,11 @@
         (br $loop)
 
         );;
-        ;;; LDZ2r (addr8 -- value) [0x70]
+        ;;; LDZ2r (a'  --  M[a]) [0x70]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -1774,7 +1791,7 @@
         (br $loop)
 
         );;
-        ;;; STZ2r (val addr8 -- ) [0x71]
+        ;;; STZ2r (a b'  --  M[b]:a) [0x71]
         ;;;
         ;;; Store Zero-Page
         ;;;
@@ -1789,21 +1806,21 @@
         (br $loop)
 
         );;
-        ;;; LDR2r (addr8 -- value) [0x72]
+        ;;; LDR2r (a'  --  M[P+a]) [0x72]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
-        (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.add (local.get $pc) (local.get $t)))))
+        (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $mval) (i32.const 1)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STR2r (val addr8 -- ) [0x73]
+        ;;; STR2r (a b'  --  M[P+b]:a) [0x73]
         ;;;
         ;;; Store Relative
         ;;;
@@ -1819,11 +1836,11 @@
         (br $loop)
 
         );;
-        ;;; LDA2r (addr16 -- value) [0x74]
+        ;;; LDA2r (a"  --  M[a]) [0x74]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.get $t)))
@@ -1831,7 +1848,7 @@
         (br $loop)
 
         );;
-        ;;; STA2r (val addr16 -- ) [0x75]
+        ;;; STA2r (a b"  --  M[b]:a) [0x75]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -1846,12 +1863,12 @@
         (br $loop)
 
         );;
-        ;;; DEI2r (device8 -- value) [0x76]
+        ;;; DEI2r (a'  --  D[a]) [0x76]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
@@ -1860,12 +1877,12 @@
         (br $loop)
 
         );;
-        ;;; DEO2r (val device8 -- ) [0x77]
+        ;;; DEO2r (a b'  --  D[b]:a) [0x77]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -1878,7 +1895,7 @@
         (br $loop)
 
         );;
-        ;;; ADD2r (a b -- a+b) [0x78]
+        ;;; ADD2r (a b  --  a+b) [0x78]
         ;;;
         ;;; Add
         ;;;
@@ -1892,12 +1909,12 @@
         (br $loop)
 
         );;
-        ;;; SUB2r (a b -- a-b) [0x79]
+        ;;; SUB2r (a b  --  a-b) [0x79]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1907,7 +1924,7 @@
         (br $loop)
 
         );;
-        ;;; MUL2r (a b -- a*b) [0x7a]
+        ;;; MUL2r (a b  --  a×b) [0x7a]
         ;;;
         ;;; Multiply
         ;;;
@@ -1922,11 +1939,11 @@
         (br $loop)
 
         );;
-        ;;; DIV2r (a b -- a/b) [0x7b]
+        ;;; DIV2r (a b  --  a÷b|0) [0x7b]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -1938,12 +1955,11 @@
         (br $loop)
 
         );;
-        ;;; AND2r (a b -- a&b) [0x7c]
+        ;;; AND2r (a b  --  a&b) [0x7c]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1953,11 +1969,11 @@
         (br $loop)
 
         );;
-        ;;; ORA2r (a b -- a|b) [0x7d]
+        ;;; ORA2r (a b  --  a|b) [0x7d]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1967,12 +1983,11 @@
         (br $loop)
 
         );;
-        ;;; EOR2r (a b -- a^b) [0x7e]
+        ;;; EOR2r (a b  --  a^b) [0x7e]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -1982,14 +1997,14 @@
         (br $loop)
 
         );;
-        ;;; SFT2r (a shift8 -- c) [0x7f]
+        ;;; SFT2r (a hl'  --  a&gt;&gt;l&lt;&lt;h) [0x7f]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -2000,24 +2015,26 @@
         (br $loop)
 
         );;
-        ;;; LIT ( --  a) [0x80]
+        ;;; LIT ( --  null M[P]' P:P+1) [0x80]
         ;;;
         ;;; Literal
         ;;;
-        ;;; Pushes the next bytes in memory, and moves the PC+2. The LIT opcode
-        ;;; always has the keep mode active. Notice how the 0x00 opcode, with
-        ;;; the keep bit toggled, is the location of the literal opcodes.
+        ;;; Pushes the next bytes in memory, and moves the PC forward by the same
+        ;;; number of bytes (i.e: 1 byte if short mode is off or 2 bytes if it
+        ;;; is on). The LIT opcode always has the keep mode active. Notice how
+        ;;; the 0x00 opcode, with the keep bit toggled, is the location of the
+        ;;; literal opcodes.
         ;;;
         ;;; Example:
         ;;;   LIT 12          ( 12 )
         ;;;
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; INCk (a -- a a+1) [0x81]
+        ;;; INCk (a  --  a a+1) [0x81]
         ;;;
         ;;; Increment
         ;;;
@@ -2029,20 +2046,20 @@
         (br $loop)
 
         );;
-        ;;; POPk (a -- a ) [0x82]
+        ;;; POPk (a  --  a) [0x82]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         (br $loop)
 
         );;
-        ;;; NIPk (a b -- a b b) [0x83]
+        ;;; NIPk (a b  --  a b b) [0x83]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
@@ -2051,7 +2068,7 @@
         (br $loop)
 
         );;
-        ;;; SWPk (a b -- a b b a) [0x84]
+        ;;; SWPk (a b  --  a b b a) [0x84]
         ;;;
         ;;; Swap
         ;;;
@@ -2068,7 +2085,7 @@
         (br $loop)
 
         );;
-        ;;; ROTk (a b c -- a b c b c a) [0x85]
+        ;;; ROTk (a b c  --  a b c b c a) [0x85]
         ;;;
         ;;; Rotate
         ;;;
@@ -2088,7 +2105,7 @@
         (br $loop)
 
         );;
-        ;;; DUPk (a -- a a a) [0x86]
+        ;;; DUPk (a  --  a a a) [0x86]
         ;;;
         ;;; Duplicate
         ;;;
@@ -2104,7 +2121,7 @@
         (br $loop)
 
         );;
-        ;;; OVRk (a b -- a b a b a) [0x87]
+        ;;; OVRk (a b  --  a b a b a) [0x87]
         ;;;
         ;;; Over
         ;;;
@@ -2122,7 +2139,7 @@
         (br $loop)
 
         );;
-        ;;; EQUk (a b -- a b bool8) [0x88]
+        ;;; EQUk (a b  --  a b a=b') [0x88]
         ;;;
         ;;; Equal
         ;;;
@@ -2139,7 +2156,7 @@
         (br $loop)
 
         );;
-        ;;; NEQk (a b -- a b bool8) [0x89]
+        ;;; NEQk (a b  --  a b a≠b') [0x89]
         ;;;
         ;;; Not Equal
         ;;;
@@ -2156,7 +2173,7 @@
         (br $loop)
 
         );;
-        ;;; GTHk (a b -- a b bool8) [0x8a]
+        ;;; GTHk (a b  --  a b a&gt;b') [0x8a]
         ;;;
         ;;; Greater Than
         ;;;
@@ -2173,7 +2190,7 @@
         (br $loop)
 
         );;
-        ;;; LTHk (a b -- a b bool8) [0x8b]
+        ;;; LTHk (a b  --  a b a&lt;b') [0x8b]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -2190,7 +2207,7 @@
         (br $loop)
 
         );;
-        ;;; JMPk (addr -- addr ) [0x8c]
+        ;;; JMPk (a  --  a P+:a) [0x8c]
         ;;;
         ;;; Jump
         ;;;
@@ -2198,25 +2215,25 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCNk (cond8 addr -- cond8 addr ) [0x8d]
+        ;;; JCNk (a' b  --  a' b a?P+:b) [0x8d]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSRk (addr -- addr | ret16) [0x8e]
+        ;;; JSRk (a  --  a P+:a .P") [0x8e]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -2228,11 +2245,11 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STHk (a -- a | a) [0x8f]
+        ;;; STHk (a  --  a .a) [0x8f]
         ;;;
         ;;; Stash
         ;;;
@@ -2246,11 +2263,11 @@
         (br $loop)
 
         );;
-        ;;; LDZk (addr8 -- addr8 value) [0x90]
+        ;;; LDZk (a'  --  a' M[a]) [0x90]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
@@ -2259,7 +2276,7 @@
         (br $loop)
 
         );;
-        ;;; STZk (val addr8 -- val addr8 ) [0x91]
+        ;;; STZk (a b'  --  a b' M[b]:a) [0x91]
         ;;;
         ;;; Store Zero-Page
         ;;;
@@ -2271,20 +2288,20 @@
         (br $loop)
 
         );;
-        ;;; LDRk (addr8 -- addr8 value) [0x92]
+        ;;; LDRk (a'  --  a' M[P+a]) [0x92]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
-        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STRk (val addr8 -- val addr8 ) [0x93]
+        ;;; STRk (a b'  --  a b' M[P+b]:a) [0x93]
         ;;;
         ;;; Store Relative
         ;;;
@@ -2293,15 +2310,15 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)) (local.get $n))
         (br $loop)
 
         );;
-        ;;; LDAk (addr16 -- addr16 value) [0x94]
+        ;;; LDAk (a"  --  a" M[a]) [0x94]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
@@ -2309,7 +2326,7 @@
         (br $loop)
 
         );;
-        ;;; STAk (val addr16 -- val addr16 ) [0x95]
+        ;;; STAk (a b"  --  a b" M[b]:a) [0x95]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -2321,12 +2338,12 @@
         (br $loop)
 
         );;
-        ;;; DEIk (device8 -- device8 value) [0x96]
+        ;;; DEIk (a'  --  a' D[a]) [0x96]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
@@ -2334,12 +2351,12 @@
         (br $loop)
 
         );;
-        ;;; DEOk (val device8 -- val device8 ) [0x97]
+        ;;; DEOk (a b'  --  a b' D[b]:a) [0x97]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -2348,7 +2365,7 @@
         (br $loop)
 
         );;
-        ;;; ADDk (a b -- a b a+b) [0x98]
+        ;;; ADDk (a b  --  a b a+b) [0x98]
         ;;;
         ;;; Add
         ;;;
@@ -2364,12 +2381,15 @@
         (br $loop)
 
         );;
-        ;;; SUBk (a b -- a b a-b) [0x99]
+        ;;; SUBk (a b  --  a b a-b) [0x99]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
+        ;;;
+        ;;; Example:
+        ;;;   #08 #02 SUBk      ( 08 02 06 )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -2378,12 +2398,15 @@
         (br $loop)
 
         );;
-        ;;; MULk (a b -- a b a*b) [0x9a]
+        ;;; MULk (a b  --  a b a×b) [0x9a]
         ;;;
         ;;; Multiply
         ;;;
         ;;; Pushes the product of the first and second values at the top of the
         ;;; stack.
+        ;;;
+        ;;; Example:
+        ;;;   #08 #02 MULk      ( 08 02 10 )
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -2392,11 +2415,11 @@
         (br $loop)
 
         );;
-        ;;; DIVk (a b -- a b a/b) [0x9b]
+        ;;; DIVk (a b  --  a b a÷b|0) [0x9b]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -2410,12 +2433,11 @@
         (br $loop)
 
         );;
-        ;;; ANDk (a b -- a b a&b) [0x9c]
+        ;;; ANDk (a b  --  a b a&b) [0x9c]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -2424,11 +2446,11 @@
         (br $loop)
 
         );;
-        ;;; ORAk (a b -- a b a|b) [0x9d]
+        ;;; ORAk (a b  --  a b a|b) [0x9d]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -2437,12 +2459,11 @@
         (br $loop)
 
         );;
-        ;;; EORk (a b -- a b a^b) [0x9e]
+        ;;; EORk (a b  --  a b a^b) [0x9e]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -2451,14 +2472,14 @@
         (br $loop)
 
         );;
-        ;;; SFTk (a shift8 -- a shift8 c) [0x9f]
+        ;;; SFTk (a hl'  --  a hl' a&gt;&gt;l&lt;&lt;h) [0x9f]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         ;;; Example:
@@ -2471,13 +2492,15 @@
         (br $loop)
 
         );;
-        ;;; LIT2 ( --  a) [0xa0]
+        ;;; LIT2 ( --  null M[P]' P:P+1) [0xa0]
         ;;;
         ;;; Literal
         ;;;
-        ;;; Pushes the next bytes in memory, and moves the PC+2. The LIT opcode
-        ;;; always has the keep mode active. Notice how the 0x00 opcode, with
-        ;;; the keep bit toggled, is the location of the literal opcodes.
+        ;;; Pushes the next bytes in memory, and moves the PC forward by the same
+        ;;; number of bytes (i.e: 1 byte if short mode is off or 2 bytes if it
+        ;;; is on). The LIT opcode always has the keep mode active. Notice how
+        ;;; the 0x00 opcode, with the keep bit toggled, is the location of the
+        ;;; literal opcodes.
         ;;;
         ;;; Example:
         ;;;   LIT2 abcd       ( ab cd )
@@ -2485,11 +2508,11 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.get $pc)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 2)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; INC2k (a -- a a+1) [0xa1]
+        ;;; INC2k (a  --  a a+1) [0xa1]
         ;;;
         ;;; Increment
         ;;;
@@ -2505,11 +2528,11 @@
         (br $loop)
 
         );;
-        ;;; POP2k (a -- a ) [0xa2]
+        ;;; POP2k (a  --  a) [0xa2]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         ;;; Example:
         ;;;   #1234 POP2k  ( 12 34 )
@@ -2517,11 +2540,11 @@
         (br $loop)
 
         );;
-        ;;; NIP2k (a b -- a b b) [0xa3]
+        ;;; NIP2k (a b  --  a b b) [0xa3]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         ;;; Example:
@@ -2534,7 +2557,7 @@
         (br $loop)
 
         );;
-        ;;; SWP2k (a b -- a b b a) [0xa4]
+        ;;; SWP2k (a b  --  a b b a) [0xa4]
         ;;;
         ;;; Swap
         ;;;
@@ -2553,7 +2576,7 @@
         (br $loop)
 
         );;
-        ;;; ROT2k (a b c -- a b c b c a) [0xa5]
+        ;;; ROT2k (a b c  --  a b c b c a) [0xa5]
         ;;;
         ;;; Rotate
         ;;;
@@ -2576,7 +2599,7 @@
         (br $loop)
 
         );;
-        ;;; DUP2k (a -- a a a) [0xa6]
+        ;;; DUP2k (a  --  a a a) [0xa6]
         ;;;
         ;;; Duplicate
         ;;;
@@ -2591,7 +2614,7 @@
         (br $loop)
 
         );;
-        ;;; OVR2k (a b -- a b a b a) [0xa7]
+        ;;; OVR2k (a b  --  a b a b a) [0xa7]
         ;;;
         ;;; Over
         ;;;
@@ -2612,7 +2635,7 @@
         (br $loop)
 
         );;
-        ;;; EQU2k (a b -- a b bool8) [0xa8]
+        ;;; EQU2k (a b  --  a b a=b') [0xa8]
         ;;;
         ;;; Equal
         ;;;
@@ -2629,7 +2652,7 @@
         (br $loop)
 
         );;
-        ;;; NEQ2k (a b -- a b bool8) [0xa9]
+        ;;; NEQ2k (a b  --  a b a≠b') [0xa9]
         ;;;
         ;;; Not Equal
         ;;;
@@ -2646,7 +2669,7 @@
         (br $loop)
 
         );;
-        ;;; GTH2k (a b -- a b bool8) [0xaa]
+        ;;; GTH2k (a b  --  a b a&gt;b') [0xaa]
         ;;;
         ;;; Greater Than
         ;;;
@@ -2663,7 +2686,7 @@
         (br $loop)
 
         );;
-        ;;; LTH2k (a b -- a b bool8) [0xab]
+        ;;; LTH2k (a b  --  a b a&lt;b') [0xab]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -2680,7 +2703,7 @@
         (br $loop)
 
         );;
-        ;;; JMP2k (addr -- addr ) [0xac]
+        ;;; JMP2k (a  --  a P+:a) [0xac]
         ;;;
         ;;; Jump
         ;;;
@@ -2688,25 +2711,25 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCN2k (cond8 addr -- cond8 addr ) [0xad]
+        ;;; JCN2k (a' b  --  a' b a?P+:b) [0xad]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSR2k (addr -- addr | ret16) [0xae]
+        ;;; JSR2k (a  --  a P+:a .P") [0xae]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -2718,11 +2741,11 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STH2k (a -- a | a) [0xaf]
+        ;;; STH2k (a  --  a .a) [0xaf]
         ;;;
         ;;; Stash
         ;;;
@@ -2737,11 +2760,11 @@
         (br $loop)
 
         );;
-        ;;; LDZ2k (addr8 -- addr8 value) [0xb0]
+        ;;; LDZ2k (a'  --  a' M[a]) [0xb0]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
@@ -2751,7 +2774,7 @@
         (br $loop)
 
         );;
-        ;;; STZ2k (val addr8 -- val addr8 ) [0xb1]
+        ;;; STZ2k (a b'  --  a b' M[b]:a) [0xb1]
         ;;;
         ;;; Store Zero-Page
         ;;;
@@ -2765,21 +2788,21 @@
         (br $loop)
 
         );;
-        ;;; LDR2k (addr8 -- addr8 value) [0xb2]
+        ;;; LDR2k (a'  --  a' M[P+a]) [0xb2]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
-        (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.add (local.get $pc) (local.get $t)))))
+        (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $mval) (i32.const 1)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STR2k (val addr8 -- val addr8 ) [0xb3]
+        ;;; STR2k (a b'  --  a b' M[P+b]:a) [0xb3]
         ;;;
         ;;; Store Relative
         ;;;
@@ -2794,11 +2817,11 @@
         (br $loop)
 
         );;
-        ;;; LDA2k (addr16 -- addr16 value) [0xb4]
+        ;;; LDA2k (a"  --  a" M[a]) [0xb4]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
@@ -2807,7 +2830,7 @@
         (br $loop)
 
         );;
-        ;;; STA2k (val addr16 -- val addr16 ) [0xb5]
+        ;;; STA2k (a b"  --  a b" M[b]:a) [0xb5]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -2821,12 +2844,12 @@
         (br $loop)
 
         );;
-        ;;; DEI2k (device8 -- device8 value) [0xb6]
+        ;;; DEI2k (a'  --  a' D[a]) [0xb6]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
@@ -2835,12 +2858,12 @@
         (br $loop)
 
         );;
-        ;;; DEO2k (val device8 -- val device8 ) [0xb7]
+        ;;; DEO2k (a b'  --  a b' D[b]:a) [0xb7]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
@@ -2852,7 +2875,7 @@
         (br $loop)
 
         );;
-        ;;; ADD2k (a b -- a b a+b) [0xb8]
+        ;;; ADD2k (a b  --  a b a+b) [0xb8]
         ;;;
         ;;; Add
         ;;;
@@ -2866,12 +2889,12 @@
         (br $loop)
 
         );;
-        ;;; SUB2k (a b -- a b a-b) [0xb9]
+        ;;; SUB2k (a b  --  a b a-b) [0xb9]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -2881,7 +2904,7 @@
         (br $loop)
 
         );;
-        ;;; MUL2k (a b -- a b a*b) [0xba]
+        ;;; MUL2k (a b  --  a b a×b) [0xba]
         ;;;
         ;;; Multiply
         ;;;
@@ -2896,11 +2919,11 @@
         (br $loop)
 
         );;
-        ;;; DIV2k (a b -- a b a/b) [0xbb]
+        ;;; DIV2k (a b  --  a b a÷b|0) [0xbb]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -2912,12 +2935,11 @@
         (br $loop)
 
         );;
-        ;;; AND2k (a b -- a b a&b) [0xbc]
+        ;;; AND2k (a b  --  a b a&b) [0xbc]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -2927,11 +2949,11 @@
         (br $loop)
 
         );;
-        ;;; ORA2k (a b -- a b a|b) [0xbd]
+        ;;; ORA2k (a b  --  a b a|b) [0xbd]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -2941,12 +2963,11 @@
         (br $loop)
 
         );;
-        ;;; EOR2k (a b -- a b a^b) [0xbe]
+        ;;; EOR2k (a b  --  a b a^b) [0xbe]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -2956,14 +2977,14 @@
         (br $loop)
 
         );;
-        ;;; SFT2k (a shift8 -- a shift8 c) [0xbf]
+        ;;; SFT2k (a hl'  --  a hl' a&gt;&gt;l&lt;&lt;h) [0xbf]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
@@ -2974,21 +2995,23 @@
         (br $loop)
 
         );;
-        ;;; LITr ( --  a) [0xc0]
+        ;;; LITr ( --  null M[P]' P:P+1) [0xc0]
         ;;;
         ;;; Literal
         ;;;
-        ;;; Pushes the next bytes in memory, and moves the PC+2. The LIT opcode
-        ;;; always has the keep mode active. Notice how the 0x00 opcode, with
-        ;;; the keep bit toggled, is the location of the literal opcodes.
+        ;;; Pushes the next bytes in memory, and moves the PC forward by the same
+        ;;; number of bytes (i.e: 1 byte if short mode is off or 2 bytes if it
+        ;;; is on). The LIT opcode always has the keep mode active. Notice how
+        ;;; the 0x00 opcode, with the keep bit toggled, is the location of the
+        ;;; literal opcodes.
         ;;;
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; INCkr (a -- a a+1) [0xc1]
+        ;;; INCkr (a  --  a a+1) [0xc1]
         ;;;
         ;;; Increment
         ;;;
@@ -3000,20 +3023,20 @@
         (br $loop)
 
         );;
-        ;;; POPkr (a -- a ) [0xc2]
+        ;;; POPkr (a  --  a) [0xc2]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         (br $loop)
 
         );;
-        ;;; NIPkr (a b -- a b b) [0xc3]
+        ;;; NIPkr (a b  --  a b b) [0xc3]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -3022,7 +3045,7 @@
         (br $loop)
 
         );;
-        ;;; SWPkr (a b -- a b b a) [0xc4]
+        ;;; SWPkr (a b  --  a b b a) [0xc4]
         ;;;
         ;;; Swap
         ;;;
@@ -3036,7 +3059,7 @@
         (br $loop)
 
         );;
-        ;;; ROTkr (a b c -- a b c b c a) [0xc5]
+        ;;; ROTkr (a b c  --  a b c b c a) [0xc5]
         ;;;
         ;;; Rotate
         ;;;
@@ -3053,7 +3076,7 @@
         (br $loop)
 
         );;
-        ;;; DUPkr (a -- a a a) [0xc6]
+        ;;; DUPkr (a  --  a a a) [0xc6]
         ;;;
         ;;; Duplicate
         ;;;
@@ -3066,7 +3089,7 @@
         (br $loop)
 
         );;
-        ;;; OVRkr (a b -- a b a b a) [0xc7]
+        ;;; OVRkr (a b  --  a b a b a) [0xc7]
         ;;;
         ;;; Over
         ;;;
@@ -3081,7 +3104,7 @@
         (br $loop)
 
         );;
-        ;;; EQUkr (a b -- a b bool8) [0xc8]
+        ;;; EQUkr (a b  --  a b a=b') [0xc8]
         ;;;
         ;;; Equal
         ;;;
@@ -3095,7 +3118,7 @@
         (br $loop)
 
         );;
-        ;;; NEQkr (a b -- a b bool8) [0xc9]
+        ;;; NEQkr (a b  --  a b a≠b') [0xc9]
         ;;;
         ;;; Not Equal
         ;;;
@@ -3109,7 +3132,7 @@
         (br $loop)
 
         );;
-        ;;; GTHkr (a b -- a b bool8) [0xca]
+        ;;; GTHkr (a b  --  a b a&gt;b') [0xca]
         ;;;
         ;;; Greater Than
         ;;;
@@ -3123,7 +3146,7 @@
         (br $loop)
 
         );;
-        ;;; LTHkr (a b -- a b bool8) [0xcb]
+        ;;; LTHkr (a b  --  a b a&lt;b') [0xcb]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -3137,7 +3160,7 @@
         (br $loop)
 
         );;
-        ;;; JMPkr (addr -- addr ) [0xcc]
+        ;;; JMPkr (a  --  a P+:a) [0xcc]
         ;;;
         ;;; Jump
         ;;;
@@ -3145,25 +3168,25 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCNkr (cond8 addr -- cond8 addr ) [0xcd]
+        ;;; JCNkr (a' b  --  a' b a?P+:b) [0xcd]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSRkr (addr -- addr | ret16) [0xce]
+        ;;; JSRkr (a  --  a P+:a .P") [0xce]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -3175,11 +3198,11 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STHkr (a -- a | a) [0xcf]
+        ;;; STHkr (a  --  a .a) [0xcf]
         ;;;
         ;;; Stash
         ;;;
@@ -3193,11 +3216,11 @@
         (br $loop)
 
         );;
-        ;;; LDZkr (addr8 -- addr8 value) [0xd0]
+        ;;; LDZkr (a'  --  a' M[a]) [0xd0]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -3206,7 +3229,7 @@
         (br $loop)
 
         );;
-        ;;; STZkr (val addr8 -- val addr8 ) [0xd1]
+        ;;; STZkr (a b'  --  a b' M[b]:a) [0xd1]
         ;;;
         ;;; Store Zero-Page
         ;;;
@@ -3218,20 +3241,20 @@
         (br $loop)
 
         );;
-        ;;; LDRkr (addr8 -- addr8 value) [0xd2]
+        ;;; LDRkr (a'  --  a' M[P+a]) [0xd2]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
-        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STRkr (val addr8 -- val addr8 ) [0xd3]
+        ;;; STRkr (a b'  --  a b' M[P+b]:a) [0xd3]
         ;;;
         ;;; Store Relative
         ;;;
@@ -3240,15 +3263,15 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)) (local.get $n))
         (br $loop)
 
         );;
-        ;;; LDAkr (addr16 -- addr16 value) [0xd4]
+        ;;; LDAkr (a"  --  a" M[a]) [0xd4]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
@@ -3256,7 +3279,7 @@
         (br $loop)
 
         );;
-        ;;; STAkr (val addr16 -- val addr16 ) [0xd5]
+        ;;; STAkr (a b"  --  a b" M[b]:a) [0xd5]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -3268,12 +3291,12 @@
         (br $loop)
 
         );;
-        ;;; DEIkr (device8 -- device8 value) [0xd6]
+        ;;; DEIkr (a'  --  a' D[a]) [0xd6]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
@@ -3281,12 +3304,12 @@
         (br $loop)
 
         );;
-        ;;; DEOkr (val device8 -- val device8 ) [0xd7]
+        ;;; DEOkr (a b'  --  a b' D[b]:a) [0xd7]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -3295,7 +3318,7 @@
         (br $loop)
 
         );;
-        ;;; ADDkr (a b -- a b a+b) [0xd8]
+        ;;; ADDkr (a b  --  a b a+b) [0xd8]
         ;;;
         ;;; Add
         ;;;
@@ -3308,12 +3331,12 @@
         (br $loop)
 
         );;
-        ;;; SUBkr (a b -- a b a-b) [0xd9]
+        ;;; SUBkr (a b  --  a b a-b) [0xd9]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -3322,7 +3345,7 @@
         (br $loop)
 
         );;
-        ;;; MULkr (a b -- a b a*b) [0xda]
+        ;;; MULkr (a b  --  a b a×b) [0xda]
         ;;;
         ;;; Multiply
         ;;;
@@ -3336,11 +3359,11 @@
         (br $loop)
 
         );;
-        ;;; DIVkr (a b -- a b a/b) [0xdb]
+        ;;; DIVkr (a b  --  a b a÷b|0) [0xdb]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -3351,12 +3374,11 @@
         (br $loop)
 
         );;
-        ;;; ANDkr (a b -- a b a&b) [0xdc]
+        ;;; ANDkr (a b  --  a b a&b) [0xdc]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -3365,11 +3387,11 @@
         (br $loop)
 
         );;
-        ;;; ORAkr (a b -- a b a|b) [0xdd]
+        ;;; ORAkr (a b  --  a b a|b) [0xdd]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -3378,12 +3400,11 @@
         (br $loop)
 
         );;
-        ;;; EORkr (a b -- a b a^b) [0xde]
+        ;;; EORkr (a b  --  a b a^b) [0xde]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -3392,14 +3413,14 @@
         (br $loop)
 
         );;
-        ;;; SFTkr (a shift8 -- a shift8 c) [0xdf]
+        ;;; SFTkr (a hl'  --  a hl' a&gt;&gt;l&lt;&lt;h) [0xdf]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -3409,22 +3430,27 @@
         (br $loop)
 
         );;
-        ;;; LIT2r ( --  a) [0xe0]
+        ;;; LIT2r ( --  null M[P]' P:P+1) [0xe0]
         ;;;
         ;;; Literal
         ;;;
-        ;;; Pushes the next bytes in memory, and moves the PC+2. The LIT opcode
-        ;;; always has the keep mode active. Notice how the 0x00 opcode, with
-        ;;; the keep bit toggled, is the location of the literal opcodes.
+        ;;; Pushes the next bytes in memory, and moves the PC forward by the same
+        ;;; number of bytes (i.e: 1 byte if short mode is off or 2 bytes if it
+        ;;; is on). The LIT opcode always has the keep mode active. Notice how
+        ;;; the 0x00 opcode, with the keep bit toggled, is the location of the
+        ;;; literal opcodes.
+        ;;;
+        ;;; Example:
+        ;;;   LIT2r ef01      ( . ef 01 )
         ;;;
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.get $pc)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 2)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; INC2kr (a -- a a+1) [0xe1]
+        ;;; INC2kr (a  --  a a+1) [0xe1]
         ;;;
         ;;; Increment
         ;;;
@@ -3437,20 +3463,20 @@
         (br $loop)
 
         );;
-        ;;; POP2kr (a -- a ) [0xe2]
+        ;;; POP2kr (a  --  a) [0xe2]
         ;;;
         ;;; Pop
         ;;;
-        ;;; Removes the value at the top of the stack.
+        ;;; Removes the value at the top of the stack. POPk is the canonical NOP.
         ;;;
         (br $loop)
 
         );;
-        ;;; NIP2kr (a b -- a b b) [0xe3]
+        ;;; NIP2kr (a b  --  a b b) [0xe3]
         ;;;
         ;;; Nip
         ;;;
-        ;;; Removes the second value from the stack. This is practical to convert
+        ;;; Removes the second value from the stack. This is practical to truncate
         ;;; a short into a byte.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
@@ -3460,7 +3486,7 @@
         (br $loop)
 
         );;
-        ;;; SWP2kr (a b -- a b b a) [0xe4]
+        ;;; SWP2kr (a b  --  a b b a) [0xe4]
         ;;;
         ;;; Swap
         ;;;
@@ -3476,7 +3502,7 @@
         (br $loop)
 
         );;
-        ;;; ROT2kr (a b c -- a b c b c a) [0xe5]
+        ;;; ROT2kr (a b c  --  a b c b c a) [0xe5]
         ;;;
         ;;; Rotate
         ;;;
@@ -3496,7 +3522,7 @@
         (br $loop)
 
         );;
-        ;;; DUP2kr (a -- a a a) [0xe6]
+        ;;; DUP2kr (a  --  a a a) [0xe6]
         ;;;
         ;;; Duplicate
         ;;;
@@ -3511,7 +3537,7 @@
         (br $loop)
 
         );;
-        ;;; OVR2kr (a b -- a b a b a) [0xe7]
+        ;;; OVR2kr (a b  --  a b a b a) [0xe7]
         ;;;
         ;;; Over
         ;;;
@@ -3529,7 +3555,7 @@
         (br $loop)
 
         );;
-        ;;; EQU2kr (a b -- a b bool8) [0xe8]
+        ;;; EQU2kr (a b  --  a b a=b') [0xe8]
         ;;;
         ;;; Equal
         ;;;
@@ -3543,7 +3569,7 @@
         (br $loop)
 
         );;
-        ;;; NEQ2kr (a b -- a b bool8) [0xe9]
+        ;;; NEQ2kr (a b  --  a b a≠b') [0xe9]
         ;;;
         ;;; Not Equal
         ;;;
@@ -3557,7 +3583,7 @@
         (br $loop)
 
         );;
-        ;;; GTH2kr (a b -- a b bool8) [0xea]
+        ;;; GTH2kr (a b  --  a b a&gt;b') [0xea]
         ;;;
         ;;; Greater Than
         ;;;
@@ -3571,7 +3597,7 @@
         (br $loop)
 
         );;
-        ;;; LTH2kr (a b -- a b bool8) [0xeb]
+        ;;; LTH2kr (a b  --  a b a&lt;b') [0xeb]
         ;;;
         ;;; Lesser Than
         ;;;
@@ -3585,7 +3611,7 @@
         (br $loop)
 
         );;
-        ;;; JMP2kr (addr -- addr ) [0xec]
+        ;;; JMP2kr (a  --  a P+:a) [0xec]
         ;;;
         ;;; Jump
         ;;;
@@ -3593,25 +3619,25 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JCN2kr (cond8 addr -- cond8 addr ) [0xed]
+        ;;; JCN2kr (a' b  --  a' b a?P+:b) [0xed]
         ;;;
         ;;; Jump Conditional
         ;;;
-        ;;; If the byte preceeding the address is not 00, moves the PC by a signed
+        ;;; If the byte preceding the address is not 00, moves the PC by a signed
         ;;; value equal to the byte on the top of the stack, or to an absolute
         ;;; address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; JSR2kr (addr -- addr | ret16) [0xee]
+        ;;; JSR2kr (a  --  a P+:a .P") [0xee]
         ;;;
         ;;; Jump Stash Return
         ;;;
@@ -3623,11 +3649,11 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
-        ;;; STH2kr (a -- a | a) [0xef]
+        ;;; STH2kr (a  --  a .a) [0xef]
         ;;;
         ;;; Stash
         ;;;
@@ -3642,11 +3668,11 @@
         (br $loop)
 
         );;
-        ;;; LDZ2kr (addr8 -- addr8 value) [0xf0]
+        ;;; LDZ2kr (a'  --  a' M[a]) [0xf0]
         ;;;
         ;;; Load Zero-Page
         ;;;
-        ;;; Pushes the value at an address within the first 256 bytes of memory,
+        ;;; Pushes the value at an address within the first 256 bytes of memory
         ;;; to the top of the stack.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
@@ -3656,7 +3682,7 @@
         (br $loop)
 
         );;
-        ;;; STZ2kr (val addr8 -- val addr8 ) [0xf1]
+        ;;; STZ2kr (a b'  --  a b' M[b]:a) [0xf1]
         ;;;
         ;;; Store Zero-Page
         ;;;
@@ -3670,21 +3696,21 @@
         (br $loop)
 
         );;
-        ;;; LDR2kr (addr8 -- addr8 value) [0xf2]
+        ;;; LDR2kr (a'  --  a' M[P+a]) [0xf2]
         ;;;
         ;;; Load Relative
         ;;;
         ;;; Pushes a value at a relative address in relation to the PC, within
-        ;;; a range between -128 and +127 bytes, to the top of the stack.
+        ;;; a range between -128 and +127 bytes to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
-        (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.add (local.get $pc) (local.get $t)))))
+        (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $mval) (i32.const 1)) (i32.const 0xffff))))
         (br $loop)
 
         );;
-        ;;; STR2kr (val addr8 -- val addr8 ) [0xf3]
+        ;;; STR2kr (a b'  --  a b' M[P+b]:a) [0xf3]
         ;;;
         ;;; Store Relative
         ;;;
@@ -3699,11 +3725,11 @@
         (br $loop)
 
         );;
-        ;;; LDA2kr (addr16 -- addr16 value) [0xf4]
+        ;;; LDA2kr (a"  --  a" M[a]) [0xf4]
         ;;;
         ;;; Load Absolute
         ;;;
-        ;;; Pushes the value at a absolute address, to the top of the stack.
+        ;;; Pushes the value at a absolute address to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
@@ -3712,7 +3738,7 @@
         (br $loop)
 
         );;
-        ;;; STA2kr (val addr16 -- val addr16 ) [0xf5]
+        ;;; STA2kr (a b"  --  a b" M[b]:a) [0xf5]
         ;;;
         ;;; Store Absolute
         ;;;
@@ -3726,12 +3752,12 @@
         (br $loop)
 
         );;
-        ;;; DEI2kr (device8 -- device8 value) [0xf6]
+        ;;; DEI2kr (a'  --  a' D[a]) [0xf6]
         ;;;
         ;;; Device Input
         ;;;
-        ;;; Pushes a value from the device page, to the top of the stack. The
-        ;;; target device might capture the reading to trigger an I/O event.
+        ;;; Pushes a value from the device page to the top of the stack, a device
+        ;;; might capture the reading of the high-byte to trigger an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
@@ -3740,12 +3766,12 @@
         (br $loop)
 
         );;
-        ;;; DEO2kr (val device8 -- val device8 ) [0xf7]
+        ;;; DEO2kr (a b'  --  a b' D[b]:a) [0xf7]
         ;;;
         ;;; Device Output
         ;;;
-        ;;; Writes a value to the device page. The target device might capture
-        ;;; the writing to trigger an I/O event.
+        ;;; Writes a value to the device page, a device might capture the low-byte
+        ;;; writing to trigger to an I/O event.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
@@ -3757,7 +3783,7 @@
         (br $loop)
 
         );;
-        ;;; ADD2kr (a b -- a b a+b) [0xf8]
+        ;;; ADD2kr (a b  --  a b a+b) [0xf8]
         ;;;
         ;;; Add
         ;;;
@@ -3771,12 +3797,12 @@
         (br $loop)
 
         );;
-        ;;; SUB2kr (a b -- a b a-b) [0xf9]
+        ;;; SUB2kr (a b  --  a b a-b) [0xf9]
         ;;;
         ;;; Subtract
         ;;;
-        ;;; Pushes the difference of the first value minus the second, to the
-        ;;; top of the stack.
+        ;;; Pushes the difference of the first value minus the second to the top
+        ;;; of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -3786,7 +3812,7 @@
         (br $loop)
 
         );;
-        ;;; MUL2kr (a b -- a b a*b) [0xfa]
+        ;;; MUL2kr (a b  --  a b a×b) [0xfa]
         ;;;
         ;;; Multiply
         ;;;
@@ -3801,11 +3827,11 @@
         (br $loop)
 
         );;
-        ;;; DIV2kr (a b -- a b a/b) [0xfb]
+        ;;; DIV2kr (a b  --  a b a÷b|0) [0xfb]
         ;;;
         ;;; Divide
         ;;;
-        ;;; Pushes the quotient of the first value over the second, to the top
+        ;;; Pushes the quotient of the first value over the second to the top
         ;;; of the stack. A division by zero pushes zero on the stack. The rounding
         ;;; direction is toward zero.
         ;;;
@@ -3817,12 +3843,11 @@
         (br $loop)
 
         );;
-        ;;; AND2kr (a b -- a b a&b) [0xfc]
+        ;;; AND2kr (a b  --  a b a&b) [0xfc]
         ;;;
         ;;; And
         ;;;
-        ;;; Pushes the result of the bitwise operation AND, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation AND to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -3832,11 +3857,11 @@
         (br $loop)
 
         );;
-        ;;; ORA2kr (a b -- a b a|b) [0xfd]
+        ;;; ORA2kr (a b  --  a b a|b) [0xfd]
         ;;;
         ;;; Or
         ;;;
-        ;;; Pushes the result of the bitwise operation OR, to the top of the stack.
+        ;;; Pushes the result of the bitwise operation OR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -3846,12 +3871,11 @@
         (br $loop)
 
         );;
-        ;;; EOR2kr (a b -- a b a^b) [0xfe]
+        ;;; EOR2kr (a b  --  a b a^b) [0xfe]
         ;;;
         ;;; Exclusive Or
         ;;;
-        ;;; Pushes the result of the bitwise operation XOR, to the top of the
-        ;;; stack.
+        ;;; Pushes the result of the bitwise operation XOR to the top of the stack.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.or (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff))) (i32.const 8))))
@@ -3861,14 +3885,14 @@
         (br $loop)
 
         );;
-        ;;; SFT2kr (a shift8 -- a shift8 c) [0xff]
+        ;;; SFT2kr (a hl'  --  a hl' a&gt;&gt;l&lt;&lt;h) [0xff]
         ;;;
         ;;; Shift
         ;;;
         ;;; Shifts the bits of the second value of the stack to the left or right,
-        ;;; depending on the control value at the top of the stack. The high nibble
-        ;;; of the control value indicates how many bits to shift left, and the
-        ;;; low nibble how many bits to shift right. The rightward shift is done
+        ;;; depending on the control value at the top of the stack. The low nibble
+        ;;; of the control value indicates how many bits to shift right, and the
+        ;;; high nibble, how many bits to shift left. The rightward shift is done
         ;;; first.
         ;;;
         (local.set $t (i32.load8_u offset=0x100100 (local.get $rstp)))
