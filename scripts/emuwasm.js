@@ -117,7 +117,7 @@ const instructions = [
     `
 (local.set $t (#Ts))
 (#set 1 -1)
-(local.set $pc (i32.add (local.get $pc) (local.get $t)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -126,7 +126,7 @@ const instructions = [
 (local.set $t (#Ts))
 (local.set $n (#N))
 (#set 2 -2)
-(local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+(local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
 `,
   ],
   [
@@ -136,7 +136,7 @@ const instructions = [
 (#set 1 -1)
 (#~set 0 2)
 (#~T2! (local.get $pc))
-(local.set $pc (i32.add (local.get $pc) (local.get $t)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -170,7 +170,7 @@ const instructions = [
     `
 (local.set $t (#Ts))
 (#set 1 0)
-(#T! (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+(#T! (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
 `,
   ],
   [
@@ -179,7 +179,7 @@ const instructions = [
 (local.set $t (#Ts))
 (local.set $n (#N))
 (#set 2 -2)
-(i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+(i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)) (local.get $n))
 `,
   ],
   [
@@ -294,7 +294,7 @@ const instructions = [
     `
 (local.set $t (#T))
 (#set 0 -1)
-(if (local.get $t) (then (local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (#peek16 (local.get $pc))) (i32.const 0xffff))))) (else (local.set $pc (i32.add (local.get $pc) (i32.const 2)))))
+(if (local.get $t) (then (local.set $pc (i32.and (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))) (i32.const 0xffff)))) (else (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))))
 `,
   ],
   [
@@ -402,7 +402,7 @@ const instructions = [
     `
 (local.set $t (#T2))
 (#set 2 -2)
-(local.set $pc (local.get $t))
+(local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
 `,
   ],
   [
@@ -411,7 +411,7 @@ const instructions = [
 (local.set $t (#T2))
 (local.set $n (#L))
 (#set 3 -3)
-(local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+(local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -421,7 +421,7 @@ const instructions = [
 (#set 2 -2)
 (#~set 0 2)
 (#~T2! (local.get $pc))
-(local.set $pc (local.get $t))
+(local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
 `,
   ],
   [
@@ -456,7 +456,7 @@ const instructions = [
     `
 (local.set $t (#Ts))
 (#set 1 1)
-(#T2<meme! (i32.add (local.get $pc) (local.get $t)))
+(#T2<meme! (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
 `,
   ],
   [
@@ -586,7 +586,7 @@ const instructions = [
   [
     "JMI",
     `
-(local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (#peek16 (local.get $pc))) (i32.const 0xffff))))
+(local.set $pc (i32.and (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (#peek16 (local.get $pc))) (i32.const 0xffff))) (i32.const 0xffff)))
 `,
   ],
   ["INCr", null],
@@ -664,7 +664,7 @@ const instructions = [
     `
 (#set 0 1)
 (#T! (i32.load8_u (local.get $pc)))
-(local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
 `,
   ],
   ["INCk", null],
@@ -703,7 +703,7 @@ const instructions = [
     `
 (#set 0 2)
 (#T2<mem! (local.get $pc))
-(local.set $pc (i32.add (local.get $pc) (i32.const 2)))
+(local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))
 `,
   ],
   ["INC2k", null],
@@ -830,7 +830,7 @@ function generate() {
     (block $endLoop
       (loop $loop
         (local.set $val (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
 
         ;; Uxntal Opcodes (https://wiki.xxiivv.com/site/uxntal_opcodes.html)
         ;;
